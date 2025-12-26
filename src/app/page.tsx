@@ -1,65 +1,76 @@
-import Image from "next/image";
+"use client";
+
+import Blocks from "@/components/custom/blocks";
+import LayoutWrapper from "@/components/custom/layout-wrapper";
+import { sections } from "@/data/sections";
+import { motion, useScroll, useSpring } from "framer-motion";
+import React from "react";
 
 export default function Home() {
+  const [activeSection, setActiveSection] = React.useState<number>(0);
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ container: containerRef });
+  const scaleX = useSpring(scrollYProgress, { stiffness: 100, damping: 30, restDelta: 0.001 });
+
+  React.useEffect(() => {
+    const handleScroll = () => {
+      if (containerRef.current) {
+        const scrollPosition = containerRef.current.scrollTop
+        const windowHeight = window.innerHeight
+        const newActiveSection = Math.floor(scrollPosition / windowHeight)
+        setActiveSection(newActiveSection)
+      }
+    }
+
+    const container = containerRef.current
+    if (container) {
+      container.addEventListener('scroll', handleScroll)
+    }
+
+    return () => {
+      if (container) {
+        container.removeEventListener('scroll', handleScroll)
+      }
+    }
+  }, []);
+
+  const handleNavClick = (index: number) => {
+    if (containerRef.current) {
+      containerRef.current.scrollTo({
+        top: index * window.innerHeight,
+        behavior: 'smooth'
+      })
+    }
+  }
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <LayoutWrapper>
+      <nav className="fixed top-0 right-0 h-screen flex flex-col justify-center z-30 p-4">
+        {sections.map((section, index) => (
+          <button
+            key={section.id}
+            className={`w-3 h-3 rounded-full my-2 transition-all ${index === activeSection ? 'bg-white scale-150' : 'bg-gray-600'
+              }`}
+            onClick={() => handleNavClick(index)}
+          />
+        ))}
+      </nav>
+      <motion.div
+        className="fixed top-0 left-0 right-0 h-0.5 bg-white origin-left z-30"
+        style={{ scaleX }}
+      />
+      <div
+        ref={containerRef}
+        className="h-full overflow-y-auto snap-y snap-mandatory"
+      >
+        {sections.map((section, index) => (
+          <Blocks
+            key={section.id}
+            {...section}
+            isActive={index === activeSection}
+          />
+        ))}
+      </div>
+    </LayoutWrapper>
   );
 }
